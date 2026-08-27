@@ -68,31 +68,7 @@ The value of this section is that it is boring and long. Region-pinning your buc
 the paths below are where residency actually fails, and most of them are invisible on an architecture
 diagram.
 
-```mermaid
-flowchart LR
-  subgraph IN["UK boundary - permitted regions only"]
-    LAKE["Lake, snapshots, feature store"]
-    MODW["Model weights and checkpoints"]
-    TELE["Telemetry, logs, traces"]
-    BKUP["Backups"]
-    RUNR["CI and CD runners"]
-    KEYS["CMK and HSM keys"]
-    OBSV["Observability stack"]
-  end
-
-  subgraph OUT["Outside UK - must be prevented, not merely discouraged"]
-    GLOB["Global service endpoints and control planes"]
-    SAAS["SaaS CI runners and SaaS observability"]
-    HUBS["Public model hubs"]
-    SUPP["Vendor support and screen-share access"]
-    REPL["Cross-region replication and geo-redundant backup"]
-    OFFS["Offshore operators and contractors"]
-    LLMA["Third-party hosted model APIs"]
-    TICK["Ticketing systems and email"]
-  end
-
-  IN -.->|"denied: org policy, key policy, DLP, contract"| OUT
-```
+![UK residency boundary](img/09-uk-residency.png)
 
 | # | Leak path | Why it is easy to miss | Control |
 | --- | --- | --- | --- |
@@ -212,6 +188,7 @@ Two details that are usually glossed over and should not be:
 ## 6. Evidence and audit
 
 Residency is a claim that must be provable on demand, not a configuration that was correct once.
+Everything below is exportable for audit without bespoke engineering (`NFR-COMP-1`).
 
 | Evidence | Produced by | Cadence |
 | --- | --- | --- |

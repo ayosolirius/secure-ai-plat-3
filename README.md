@@ -20,6 +20,39 @@ record that states the options considered and what we gave up.
 | [`docs/03-decisions.md`](docs/03-decisions.md) | ADR log — the "reason" for each component |
 | [`docs/04-cloud-mapping.md`](docs/04-cloud-mapping.md) | Capability → AWS / Azure / GCP mapping, and which provider wins under UK-only |
 | [`docs/05-uk-residency.md`](docs/05-uk-residency.md) | Curveball analysis: leakage paths, architectural deltas, residual risk |
+| [`diagram-src/build.py`](diagram-src/build.py) | Diagram source — every architecture diagram is generated, not drawn |
+
+## Diagrams
+
+Architecture diagrams are generated from [`diagram-src/build.py`](diagram-src/build.py) with
+[mingrammer/diagrams](https://diagrams.mingrammer.com/) over Graphviz, so they are version
+controlled, diffable and regenerable rather than hand-drawn screenshots that rot.
+
+```sh
+brew install graphviz
+make diagrams          # writes docs/img/*.png and *.svg
+```
+
+| Diagram | Shows | Used in |
+| --- | --- | --- |
+| [`01-logical-platform`](docs/img/01-logical-platform.png) | Six trust zones and every permitted path between them | Arch §2 |
+| [`02-account-topology`](docs/img/02-account-topology.png) | Account isolation and the promotion boundary | Arch §3 |
+| [`03-network`](docs/img/03-network.png) | Private-only connectivity, no egress route, internal supply chain | Arch §4 |
+| [`04-data-access-flow`](docs/img/04-data-access-flow.png) | Numbered dataset read: purpose binding, masking, scoped token, audit | Arch §5.1 |
+| [`05-training-flow`](docs/img/05-training-flow.png) | Reproducibility contract, ephemeral GPU, spot + checkpoints, budget enforcement | Arch §6.3 |
+| [`06a-promotion-gates`](docs/img/06a-promotion-gates.png) | Candidate → approved version, gates failing closed | Arch §10 |
+| [`06b-rollout`](docs/img/06b-rollout.png) | Approved version → traffic, canary and auto-rollback | Arch §10 |
+| [`07-inference`](docs/img/07-inference.png) | Batch, stream and online lanes with drift feedback | Arch §11 |
+| [`08-resilience`](docs/img/08-resilience.png) | Multi-AZ inside one UK region, rebuild-from-code | Arch §14 |
+| [`09-uk-residency`](docs/img/09-uk-residency.png) | Enforced leak paths across the UK boundary | Curveball §2 |
+
+Edge colour is meaningful in all of them: **red** carries classified data, **green** carries an
+approved artefact, **grey dotted** is a policy/identity/telemetry/cost signal rather than a payload,
+**crimson dashed** is a path that is *prevented*, not discouraged.
+
+Two diagrams remain Mermaid, deliberately: the GPU admission tree (Arch §6.3) and the inference
+selection rule (Arch §11) are branching decision logic with predicates, which `diagrams` has no
+notation for. Topology is drawn with `diagrams`; decision logic is drawn with Mermaid.
 
 ## The ten decisions that define this platform
 

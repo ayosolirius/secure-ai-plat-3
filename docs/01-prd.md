@@ -55,13 +55,13 @@ it, and the security posture becomes fiction.
 
 | ID | Goal | Measure |
 | --- | --- | --- |
-| G1 | Sensitive data is usable in place, never copied out | Zero approved data-egress events outside the boundary; 100% of dataset reads attributable to a snapshot ID and a purpose |
-| G2 | Every production model is reproducible from recorded inputs | 100% of registry versions carry a complete lineage tuple; spot-check rebuild reproduces headline metric within tolerance |
-| G3 | GPU cost tracks actual training demand | GPU utilisation while allocated ≥ 60%; zero GPU nodes running with no active job for > 15 min |
-| G4 | Promotion to production is gated and auditable | 100% of production deployments trace to an approved registry version; zero manual production mutations |
-| G5 | No secret material exists in code, notebooks or images | Secret scanning finds zero true positives in main branches; zero long-lived cloud keys issued to humans or jobs |
-| G6 | Customer data and trained model weights remain in the UK | Continuous region-conformance check reports zero out-of-region resources holding classified artefacts |
-| G7 | The platform does not become the bottleneck | Time-to-first-useful-result for a new joiner ≤ 1 day; p95 GPU queue wait within SLO (§10) |
+| `G1` | Sensitive data is usable in place, never copied out | Zero approved data-egress events outside the boundary; 100% of dataset reads attributable to a snapshot ID and a purpose |
+| `G2` | Every production model is reproducible from recorded inputs | 100% of registry versions carry a complete lineage tuple; spot-check rebuild reproduces headline metric within tolerance |
+| `G3` | GPU cost tracks actual training demand | GPU utilisation while allocated ≥ 60%; zero GPU nodes running with no active job for > 15 min |
+| `G4` | Promotion to production is gated and auditable | 100% of production deployments trace to an approved registry version; zero manual production mutations |
+| `G5` | No secret material exists in code, notebooks or images | Secret scanning finds zero true positives in main branches; zero long-lived cloud keys issued to humans or jobs |
+| `G6` | Customer data and trained model weights remain in the UK | Continuous region-conformance check reports zero out-of-region resources holding classified artefacts |
+| `G7` | The platform does not become the bottleneck | Time-to-first-useful-result for a new joiner ≤ 1 day; p95 GPU queue wait within SLO (§10) |
 
 ### Non-goals
 
@@ -390,3 +390,8 @@ orphaned, and no component should exist without a requirement.
 | `CB` UK residency | `FR-DA-8`, `FR-MR-6`, `FR-SE-4`, `FR-OB-1`, `FR-OB-4`, `NFR-RES-1..3` | Region-locked org policy; in-region CI runners; in-region telemetry; CMK with regional key policy; conformance dashboard | [ADR-001](03-decisions.md#adr-001--cloud-provider-and-region), [ADR-014](03-decisions.md#adr-014--uk-data-residency-enforcement) |
 | Inference need | `FR-IN-1..7` | Batch scoring; stream scoring; private online endpoints; feature store | [ADR-013](03-decisions.md#adr-013--inference-pattern-selection) |
 | Resilience | `FR-IN-5`, `FR-PR-7`, `NFR-AVAIL-1..2` | Multi-AZ serving; in-region immutable backups; rebuild-from-code; degradation ladder | [ADR-015](03-decisions.md#adr-015--resilience-without-leaving-the-uk) |
+| Defence in depth on egress | `NFR-SEC-2`, `FR-DA-8`, `FR-WS-3` | Four-layer egress denial: no route, no IAM write, storage policy, DLP inspection | [ADR-003](03-decisions.md#adr-003--network-topology), [ADR-005](03-decisions.md#adr-005--data-access-boundary) |
+| Audit integrity | `NFR-SEC-3`, `FR-DA-7`, `FR-OB-2` | Separately governed append-only archive with retention lock | [ADR-002](03-decisions.md#adr-002--isolation-boundaries) |
+| Developer experience | `NFR-PERF-1`, SLOs §10, `FR-OP-1`, `G7` | Warm pools; queue transparency; package mirror fast path; self-service onboarding | [ADR-006](03-decisions.md#adr-006--restricted-egress-with-an-internal-supply-chain), [ADR-008](03-decisions.md#adr-008--gpu-scheduling-and-cost-control) |
+| Audit evidence on demand | `NFR-COMP-1`, `FR-OB-4`, `FR-MR-2` | Residency conformance dashboard; data access log; approval and export registers | [ADR-014](03-decisions.md#adr-014--uk-data-residency-enforcement) |
+| Portability | `NFR-PORT-1` | OCI images; MLflow-compatible tracking API; open table formats; detached artefact signatures | [ADR-004](03-decisions.md#adr-004--notebooks-vs-containers-vs-kubernetes), [ADR-009](03-decisions.md#adr-009--experiment-tracking) |

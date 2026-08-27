@@ -27,74 +27,11 @@ These are the tie-breakers. When two designs both satisfy the requirements, thes
 Six zones with distinct trust levels. Arrows are the only permitted paths; anything not drawn is
 denied by network policy, IAM policy, or both.
 
-```mermaid
-flowchart LR
-  subgraph ACC["Access"]
-    IDP["Corporate IdP: SSO, MFA, device posture"]
-    ZT["Private access proxy"]
-  end
+![Logical zones](img/01-logical-platform.png)
 
-  subgraph ANA["Analysis zone - no egress, CPU default"]
-    NB["Managed notebooks"]
-    IDE["Remote IDE sessions"]
-  end
-
-  subgraph TRN["Training zone - ephemeral GPU"]
-    QUE["Queue: admission, quota, priority"]
-    JOB["Containerised training jobs"]
-    CKPT["Checkpoint store"]
-  end
-
-  subgraph DAT["Governed data zone"]
-    CAT["Catalog and policy engine"]
-    RAWZ["Raw - no human access"]
-    CURZ["Curated - masked and tokenised"]
-    SNAP["Immutable dataset snapshots"]
-  end
-
-  subgraph PLT["Platform control plane"]
-    IMG["Image factory and package mirror"]
-    TRK["Experiment tracking"]
-    REG["Model registry - signed, immutable"]
-    CICD["Code CI and model CD pipelines"]
-    SEC["Secret manager and identity broker"]
-    OBS["Observability and audit archive"]
-  end
-
-  subgraph SRV["Serving zone - production"]
-    ONL["Online endpoints"]
-    BAT["Batch scoring"]
-    STR["Stream scoring"]
-    GW["Private API gateway"]
-  end
-
-  IDP --> ZT
-  ZT --> NB
-  ZT --> IDE
-  NB -->|"sampled, masked reads"| CAT
-  CAT --> CURZ
-  CURZ --> SNAP
-  RAWZ -->|"ingest and curate jobs only"| CURZ
-  NB -->|"submit job"| QUE
-  QUE --> JOB
-  SNAP -->|"read-only, short-lived token"| JOB
-  IMG --> NB
-  IMG --> JOB
-  JOB --> CKPT
-  JOB -->|"metrics, params, lineage"| TRK
-  JOB -->|"candidate artefact"| REG
-  REG -->|"gated promotion"| CICD
-  CICD --> ONL
-  CICD --> BAT
-  CICD --> STR
-  SEC --> JOB
-  SEC --> ONL
-  ONL --> GW
-  BAT --> CURZ
-  ONL --> OBS
-  JOB --> OBS
-  NB --> OBS
-```
+Edge colours are load-bearing: **red** carries classified data, **green** carries an approved
+artefact, **grey dotted** is a policy, identity, telemetry or cost signal rather than a payload, and
+**crimson dashed** (later diagrams) is a path that is prevented rather than discouraged.
 
 ### Why each zone exists
 
@@ -115,44 +52,7 @@ Isolation is enforced at the account/subscription/project level, because that is
 the provider enforces for you. Everything below is region-locked to the UK by organisation policy
 ([ADR-014](03-decisions.md#adr-014--uk-data-residency-enforcement)).
 
-```mermaid
-flowchart TB
-  subgraph ORG["Cloud organisation - UK region policy applied at root"]
-    subgraph SH["Shared services"]
-      NETH["Network hub: DNS, egress proxy, private endpoints"]
-      PLATA["Platform: registry, tracking, catalog, secrets, CI"]
-      LOGA["Log and audit archive - retention locked"]
-    end
-    subgraph DA["Data accounts"]
-      RAWA["Raw zone - ingestion only"]
-      CURA["Curated zone - policy enforced"]
-      SNAPA["Snapshot store"]
-    end
-    subgraph WL["Workload accounts"]
-      SBX["Sandbox - synthetic data only"]
-      RES["Restricted dev - real data, no egress"]
-      PPR["Pre-prod - shadow traffic"]
-      PRD["Production - pipeline identity only"]
-    end
-  end
-
-  NETH --- SBX
-  NETH --- RES
-  NETH --- PPR
-  NETH --- PRD
-  PLATA --> RES
-  PLATA --> PPR
-  PLATA --> PRD
-  CURA --> SNAPA
-  RAWA --> CURA
-  SNAPA -->|"read-only cross-account role"| RES
-  SNAPA -->|"read-only cross-account role"| PPR
-  RES -->|"candidate models only"| PLATA
-  PLATA -->|"approved versions only"| PRD
-  SBX -->|"no data path"| CURA
-  RES --> LOGA
-  PRD --> LOGA
-```
+![Account topology](img/02-account-topology.png)
 
 | Account | Who has access | Data | Notes |
 | --- | --- | --- | --- |
@@ -172,24 +72,7 @@ that "I just want to try something" never becomes a reason to request real data.
 
 ## 4. Network and connectivity
 
-```mermaid
-flowchart LR
-  U["Data scientist device - managed, posture checked"]
-  U -->|"SSO plus mTLS"| ZTP["Private access proxy"]
-
-  subgraph VNET["Restricted network - no internet gateway, no default NAT"]
-    ZTP --> PEW["Private endpoint: workspace"]
-    PEW --> NBK["Notebook or IDE session"]
-    NBK --> PEP["Private endpoints: object store, registry, tracking, secrets, catalog"]
-    NBK --> PXY["Forward proxy - allowlist, TLS inspection, DLP"]
-    JOBN["Training job node"] --> PEP
-    JOBN --> PXY
-  end
-
-  PXY --> MIR["Internal package mirror and OCI registry"]
-  MIR -.->|"scheduled sync, CVE and licence scan, human approval for new upstreams"| NET["Public upstreams"]
-  PXY -.->|"deny by default"| NET
-```
+![Network topology](img/03-network.png)
 
 Design points:
 
@@ -214,30 +97,7 @@ The single most important control surface. Three zones, one policy engine, immut
 
 ### 5.1 Read path
 
-```mermaid
-sequenceDiagram
-  actor DS as Data scientist
-  participant NB as Notebook
-  participant CAT as Catalog and policy engine
-  participant BRK as Identity broker
-  participant SNP as Snapshot store
-  participant AUD as Audit archive
-
-  DS->>NB: read dataset customers, version 7
-  NB->>CAT: resolve name plus version, assert purpose and project
-  CAT->>CAT: evaluate attributes - project, classification, purpose, training status, approvals
-  alt not entitled
-    CAT-->>NB: deny with reason and request link
-    CAT->>AUD: record denial
-  else entitled
-    CAT-->>NB: allow columns, row filter, masking plan
-    NB->>BRK: request scoped credential for snapshot 7
-    BRK-->>NB: read-only token, prefix scoped, 60 minute TTL
-    NB->>SNP: read projection
-    SNP-->>NB: masked rows
-    CAT->>AUD: record principal, purpose, columns, snapshot id, row count
-  end
-```
+![Dataset read path](img/04-data-access-flow.png)
 
 Three things this buys:
 
@@ -258,7 +118,8 @@ full copy.
 
 ### 5.3 Egress control for data
 
-Deny by default at four layers, because a single layer is a single mistake away from failing:
+Deny by default at four layers (`NFR-SEC-2`), because a single layer is a single mistake away from
+failing:
 
 | Layer | Control |
 | --- | --- |
@@ -307,6 +168,11 @@ This one decision resolves four constraints at once: GPU only when needed (`C3`)
 because bulk reads happen in a controlled context rather than an interactive one).
 
 ### 6.3 Training job anatomy
+
+![Training run](img/05-training-flow.png)
+
+The topology above shows what a run consumes and emits. The decision logic that governs whether it
+runs at all:
 
 ```mermaid
 flowchart TB
@@ -428,29 +294,17 @@ derivative-but-unclassified is not defensible.
 
 Two pipelines. Only the second one can reach production, and it cannot be bypassed.
 
-```mermaid
-flowchart LR
-  MRG["Merge to main"] --> BLD["Code CI: lint, unit tests, build image, push by digest"]
-  BLD --> TRN["Model CD: training job in restricted env"]
-  SCH["Schedule or drift alert"] --> TRN
-  TRN --> LOG["Run recorded in tracking with lineage tuple"]
-  LOG --> EVA["Automated evaluation suite"]
-  EVA --> G1{"Headline and per-slice thresholds met?"}
-  G1 -->|"no"| FAIL["Stop - artefact retained for triage, gate named"]
-  G1 -->|"yes"| RG["Register immutable signed version - stage candidate"]
-  RG --> G2{"Bias, robustness, PII scan, CVE scan, model card complete?"}
-  G2 -->|"no"| FAIL
-  G2 -->|"yes"| G3{"Two-person approval - author excluded"}
-  G3 -->|"rejected"| FAIL
-  G3 -->|"approved"| PP["Deploy to pre-prod - shadow live traffic"]
-  PP --> G4{"Shadow parity and latency within SLO?"}
-  G4 -->|"no"| FAIL
-  G4 -->|"yes"| CAN["Production canary at 5 percent"]
-  CAN --> G5{"Latency, error rate, drift, business metric within SLO?"}
-  G5 -->|"no"| RBK["Automatic rollback to previous version"]
-  G5 -->|"yes"| ROLL["Progressive rollout to 100 percent"]
-  ROLL --> REC["Immutable deployment record: version, approvers, gate results"]
-```
+Turning a candidate into an approved version:
+
+![Promotion gates](img/06a-promotion-gates.png)
+
+Turning an approved version into serving traffic:
+
+![Rollout](img/06b-rollout.png)
+
+The split is deliberate. The first diagram is a governance artefact — it answers "who allowed this
+model into production, on what evidence?". The second is an operational one — it answers "what
+happens when the new version misbehaves?". Different audiences, different failure modes.
 
 ### Gate table
 
@@ -478,6 +332,10 @@ below what the models actually do, and the gates are decorative (`R6`).
 
 Not one pattern. Selection is driven by the latency requirement and feature availability, and the
 default is the cheapest.
+
+![Inference patterns](img/07-inference.png)
+
+The selection rule:
 
 ```mermaid
 flowchart TB
@@ -536,7 +394,8 @@ Supporting controls:
 
 ## 13. Observability and audit
 
-Three separate streams, because they have different consumers, retention and integrity requirements:
+Three separate streams, because they have different consumers, retention and integrity requirements
+(`NFR-SEC-3`):
 
 | Stream | Contents | Destination | Integrity |
 | --- | --- | --- | --- |
@@ -551,33 +410,7 @@ audit log, there is no audit log.
 
 ## 14. Resilience
 
-```mermaid
-flowchart TB
-  subgraph UKR["UK region"]
-    subgraph AZ1["Availability zone A"]
-      S1["Serving replicas"]
-      P1["Platform services"]
-    end
-    subgraph AZ2["Availability zone B"]
-      S2["Serving replicas"]
-      P2["Platform services"]
-    end
-    subgraph AZ3["Availability zone C"]
-      S3["Serving replicas"]
-      GPU["GPU capacity - single AZ per job"]
-    end
-    OBJ["Zone-redundant object storage: snapshots, artefacts, checkpoints"]
-    BKP["Immutable in-region backups with object lock"]
-  end
-  IAC["Git: infrastructure, pipelines, configuration"]
-  S1 --- S2
-  S2 --- S3
-  P1 --- P2
-  OBJ --- S1
-  OBJ --- GPU
-  OBJ --> BKP
-  IAC -->|"rebuild from code"| UKR
-```
+![Resilience](img/08-resilience.png)
 
 ### Failure modes and responses
 

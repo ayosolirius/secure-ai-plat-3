@@ -20,6 +20,7 @@ record that states the options considered and what we gave up.
 | [`docs/03-decisions.md`](docs/03-decisions.md) | ADR log — the "reason" for each component |
 | [`docs/04-cloud-mapping.md`](docs/04-cloud-mapping.md) | Capability → AWS / Azure / GCP mapping, and which provider wins under UK-only |
 | [`docs/05-uk-residency.md`](docs/05-uk-residency.md) | Curveball analysis: leakage paths, architectural deltas, residual risk |
+| [`docs/06-questions.md`](docs/06-questions.md) | Questions about the choices: decision inputs, challenge questions with honest weak spots, adoption due diligence, known gaps |
 | [`diagram-src/build.py`](diagram-src/build.py) | Diagram source — every architecture diagram is generated, not drawn |
 
 ## Diagrams
@@ -86,6 +87,7 @@ against capabilities, so the pivot is a mapping exercise, not a redesign.
 | 34–38 min | **Deployment / operations** — environments, quotas, onboarding, on-call | [Arch §15](docs/02-architecture.md) |
 | 38–42 min | **Curveball** — UK-only for data *and* model weights | [`05-uk-residency.md`](docs/05-uk-residency.md) |
 | 42–45 min | **Key trade-off** — managed velocity vs portability and control | [Arch §16](docs/02-architecture.md) |
+| Q&A | **Challenge questions** — the interrogation set, and the five gaps we name before they are found | [`06-questions.md`](docs/06-questions.md) |
 
 ## Status
 

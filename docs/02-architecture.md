@@ -223,7 +223,7 @@ remote code execution path into the restricted zone.
 | --- | --- | --- |
 | **1. Never allocate GPU to a session** | CPU-default workspaces; GPU only via jobs or time-boxed attachment | Removes the largest source of idle accelerator time |
 | **2. Ephemeral, scale-to-zero pools** | Node created per job, destroyed on completion; hard max runtime and idle kill | Utilisation while allocated approaches the job's own utilisation |
-| **3. Spot by default for checkpointed batch** | Platform SDK implements checkpoint/resume; spot is the default class | The single biggest unit-cost reduction, contingent on assumption `A6` |
+| **3. Spot by default above a duration threshold** | Platform SDK implements checkpoint/resume; spot is the default for batch jobs long enough that checkpoint overhead is amortised, on-demand below it | The single biggest unit-cost reduction, contingent on assumption `A6` and on a measured threshold (`GAP-4`) |
 | **4. Quotas and priority classes** | Per-project concurrent-GPU and monthly GPU-hour budgets; interactive preempts batch | Converts contention from a queue-jumping argument into a policy |
 | **5. Showback and budget enforcement** | Mandatory tagging; weekly per-project report; alert at 80%, block new submissions at 100% | Makes cost visible to the person who can change it |
 

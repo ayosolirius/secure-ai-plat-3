@@ -369,6 +369,12 @@ The platform is accepted when all of the following can be shown end to end:
 | `Q8` | Who are the named model risk approvers, and what is their SLA? | `FR-PR-3`, promotion SLO | Two named approvers, 1 business day SLA |
 | `Q9` | Retention period for datasets, snapshots, runs and model versions? | Storage cost (`A7`), audit evidence | 7 years for anything supporting a production model; 90 days for sandbox |
 | `Q10` | Is on-prem or UK-sovereign GPU burst capacity permitted as overflow? | `R2` mitigation | No — in-cloud UK region only |
+| `Q11` | Do named data owners exist per domain, with authority to approve access requests? | The whole access model in `FR-DA-2`; without them there is no decision-maker | Assume the stewardship function must be created as an M1 prerequisite |
+| `Q12` | Where does customer data live *today* — laptops, personal storage, shadow databases? | Whether M1 is a platform build or also a data amnesty and migration programme | Assume uncontrolled copies exist; scope an amnesty alongside M1 |
+| `Q13` | Are the models customer-facing or internal decision support? | Depth of promotion gates, bias/explainability requirements, evidence format | Internal decision support; risk-tiered gates for anything customer-facing |
+| `Q14` | Retraining cadence per production model, and expected candidate volume per year? | Approval throughput — see `GAP-1` in [`06-questions.md`](06-questions.md#4-the-five-questions-we-cannot-answer-well-yet) | `A8` (1–4 retrains/month per active model), which strains two named approvers |
+| `Q15` | Does "never leave the UK" include provider control-plane metadata? | Which managed services are adoptable at all (`NFR-RES-2`) | Strict reading for data and models; document and get sign-off on where metadata goes |
+| `Q16` | Can the platform team genuinely be denied data access, given they must debug data pipelines? | Whether the persona separation in §4 holds | Yes, with a synthetic-data reproduction path plus recorded break-glass (`FR-SE-6`) |
 
 ---
 

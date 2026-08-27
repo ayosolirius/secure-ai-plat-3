@@ -377,7 +377,7 @@ queuing again.
 
 1. GPU is never attached to a session by default — interactive GPU is time-boxed and quota-checked.
 2. Nodes are created per job and destroyed on completion, with hard maximum runtime and idle kill.
-3. Spot/preemptible is the **default** for batch, with checkpoint/resume implemented in the platform SDK rather than left to users.
+3. Spot/preemptible is the default for batch jobs **whose expected runtime exceeds a duration threshold**, with checkpoint/resume implemented in the platform SDK rather than left to users. Below the threshold, on-demand is the default: for a short job, checkpoint overhead plus restart latency can exceed the spot saving. The threshold is set from measured preemption rate and checkpoint cost, not guessed — see `GAP-4` in [`06-questions.md`](06-questions.md#4-the-five-questions-we-cannot-answer-well-yet).
 4. Per-project quotas (concurrent GPUs, monthly GPU-hours) and priority classes: interactive > CI/eval > batch, with preemption on contention.
 5. Mandatory tagging, weekly showback, alert at 80% of budget, block new GPU submissions at 100% with a documented override.
 
